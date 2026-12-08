@@ -152,13 +152,14 @@ function sideLyingFigure(p,elapsed){
 function sideLyingReal(p,elapsed){
  const clam=p.id==='clam',j=p.j??0,f=Math.max(0,Math.min(1,elapsed/(p.sec||1))),work=p.kind==='work',a=work?(j===0?f:j===1?1:1-f):0;
  const s=[],add=x=>s.push(x),fmt=v=>Math.round(v*10)/10,pt=q=>q.map(fmt).join(','),ink='#263d4b';
- const proj=([x,y,z])=>[x+.85*z,235-y+.30*z];
+ // Positive z is the anatomical anterior direction, toward the viewer and the near edge of the mat.
+ const proj=([x,y,z])=>[x-.52*z,235-y+.43*z];
  const path=(qs,c,w)=>add(`<polyline points="${qs.map(pt).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
  const circle=(q,r,c)=>add(`<circle cx="${fmt(q[0])}" cy="${fmt(q[1])}" r="${r}" fill="${c}"/>`);
  const text=(x,y,t,c=ink,size=13,anchor='middle')=>add(`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="${anchor}" font-weight="700">${t}</text>`);
  const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),plus=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,t)=>a.map(v=>v*t),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>scale(a,1/(Math.hypot(...a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
  function tapered(A,B,ra,rb,fill){const u=unit(sub(B,A)),n=[-u[1],u[0]],q=(p,r)=>plus(p,scale(n,r)); const a=q(A,ra),b=q(B,rb),c=q(B,-rb),d=q(A,-ra);add(`<path d="M${pt(a)} Q${pt(q(blend(A,B,.48),ra*.92+rb*.08))} ${pt(b)} Q${pt(plus(B,scale(u,rb)))} ${pt(c)} Q${pt(q(blend(A,B,.48),-(ra*.92+rb*.08)))} ${pt(d)} Q${pt(sub(A,scale(u,ra)))} ${pt(a)} Z" fill="${fill}" stroke="${ink}" stroke-width="1.1"/>`);}
- function leg(h,k,t,col){let H=proj(h),K=proj(k),T=proj(t);tapered(H,K,15,10,col);tapered(K,T,10,6,col);circle(K,9.1,col);const dx=T[0]-K[0],dy=T[1]-K[1],u=unit([dx,dy]),n=[-u[1],u[0]];const toe=plus(T,scale(n,14));tapered(T,toe,7,6,'#f5f6f4');}
+ function leg(h,k,t,col){let H=proj(h),K=proj(k),T=proj(t);tapered(H,K,15,10,col);tapered(K,T,10,6,col);circle(K,9.1,col);const toe=proj(plus(t,[0,0,23]));tapered(T,toe,7,5,'#f5f6f4');}
  function arm(A,B,D){tapered(A,B,9,6,'url(#skin4)');tapered(B,D,6,4,'url(#skin4)');circle(B,5.6,'#dca789');}
  function kneeOnCircle(h,foot,angle){const v=sub(foot,h),d=Math.hypot(...v),u=unit(v),L=73,M=70,q=(L*L-M*M+d*d)/(2*d),r=Math.sqrt(Math.max(0,L*L-q*q)),front=unit(sub([0,0,1],scale(u,dot([0,0,1],u)))),up=unit(cross(front,u));return plus(plus(h,scale(u,q)),plus(scale(front,r*Math.cos(angle)),scale(up,r*Math.sin(angle))));}
  const flip=p.side==='右脚';
@@ -166,7 +167,7 @@ function sideLyingReal(p,elapsed){
  text(14,20,'横向き（胸が手前）','#526e68',12,'start');text(406,20,p.side==='右脚'?'右脚が上':p.side==='左脚'?'左脚が上':'上側の脚','#a25520',12,'end');
  add(`<g${flip?' transform="translate(420 0) scale(-1 1)"':''}>`);
  add('<path d="M19 226 H352 L406 264 H73 Z" fill="#d0e2db" stroke="#a1bcb1" stroke-width="1.3"/><path d="M73 264 H406 V268 H73Z" fill="#9ebcaf"/>');
- const lh=[188,15,0],uh=[188,44,0],foot=clam?[265,13,-10]:[270,12,-10],lk=clam?kneeOnCircle(lh,foot,0):[238,14,68];
+ const lh=[188,15,0],uh=[188,44,0],foot=[283,15,0],lk=kneeOnCircle(lh,foot,0);
  leg(lh,lk,foot,'url(#low4)');
  arm([113,218],[72,233],[33,233]);add('<path d="M35 228 Q24 225 19 232 Q16 236 25 239 L35 237Z" fill="url(#skin4)" stroke="#9c6953"/>');
  add('<path d="M104 185 Q117 177 140 181 Q158 185 171 179 Q181 176 195 185 L199 215 Q185 228 164 224 Q143 219 126 226 L107 225 Q98 215 101 198Z" fill="url(#shirt4)" stroke="#263d4b" stroke-width="1.5"/><path d="M109 188 Q120 202 110 216 M155 184 Q150 199 156 220" fill="none" stroke="#b9ded4" stroke-width="1.3"/>');
@@ -181,7 +182,8 @@ function sideLyingReal(p,elapsed){
  text(X(101),113,'頭を下の腕に乗せる','#526e68',12);path([[X(101),120],[X(80),174]],'#78988e',1.2);
  text(X(184),145,'肩・骨盤を重ねる','#315e59',12);path([[X(184),151],[X(188),177]],'#78988e',1.2);
  text(X(310),70,clam?'上の膝を開く':'上の脚をまっすぐ上げる','#a25520',13);
- text(X(310),285,clam?'両足の踵は合わせる':'下の膝は曲げる','#344c68',12);
+ text(X(310),285,clam?'踵を合わせる':'下の膝を胸側に曲げる','#344c68',12);
+ if(!clam||a<.2){const Q=proj(lk);path([[X(156),263],[X(Q[0]),Q[1]+7]],'#587b91',1.3);text(X(156),280,'膝は身体の前方','#344c68',11);}
  text(210,303,clam?'骨盤を回さない':'骨盤を固定・つま先は正面',ink,12);return s.join('');
 }
 
