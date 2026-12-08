@@ -1,4 +1,5 @@
 'use strict';
+const FIGURE_VERSION='7.0';
 function rehabFigure(p,elapsed){
  if(p.id==='leg'||p.id==='clam')return sideLyingReal(p,elapsed);
  if(p.id==='bridge')return bridgeReal(p,elapsed);
@@ -153,7 +154,7 @@ function sideLyingReal(p,elapsed){
  const clam=p.id==='clam',j=p.j??0,f=Math.max(0,Math.min(1,elapsed/(p.sec||1))),work=p.kind==='work',a=work?(j===0?f:j===1?1:1-f):0;
  const s=[],add=x=>s.push(x),fmt=v=>Math.round(v*10)/10,pt=q=>q.map(fmt).join(','),ink='#263d4b';
  // Positive z is the anatomical anterior direction, toward the viewer and the near edge of the mat.
- const proj=([x,y,z])=>[x-.52*z,235-y+.43*z];
+ const proj=([x,y,z])=>[x-.92*z,235-y+.64*z];
  const path=(qs,c,w)=>add(`<polyline points="${qs.map(pt).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
  const circle=(q,r,c)=>add(`<circle cx="${fmt(q[0])}" cy="${fmt(q[1])}" r="${r}" fill="${c}"/>`);
  const text=(x,y,t,c=ink,size=13,anchor='middle')=>add(`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="${anchor}" font-weight="700">${t}</text>`);
@@ -166,7 +167,7 @@ function sideLyingReal(p,elapsed){
  add(`<defs><linearGradient id="skin4" x2="0.2" y2="1"><stop stop-color="#f8d2b4"/><stop offset="1" stop-color="#ce9477"/></linearGradient><linearGradient id="shirt4" x2="0" y2="1"><stop stop-color="#75b9ad"/><stop offset="1" stop-color="#34766f"/></linearGradient><linearGradient id="low4" x2="0" y2="1"><stop stop-color="#66829c"/><stop offset="1" stop-color="#30475d"/></linearGradient><linearGradient id="up4" x2="0" y2="1"><stop stop-color="#ffb65f"/><stop offset="1" stop-color="#c66b2d"/></linearGradient></defs><rect width="420" height="310" rx="16" fill="#f8fbfa"/>`);
  text(14,20,'横向き（胸が手前）','#526e68',12,'start');text(406,20,p.side==='右脚'?'右脚が上':p.side==='左脚'?'左脚が上':'上側の脚','#a25520',12,'end');
  add(`<g${flip?' transform="translate(420 0) scale(-1 1)"':''}>`);
- add('<path d="M19 226 H352 L406 264 H73 Z" fill="#d0e2db" stroke="#a1bcb1" stroke-width="1.3"/><path d="M73 264 H406 V268 H73Z" fill="#9ebcaf"/>');
+ add('<path d="M19 226 H352 L406 268 H73 Z" fill="#d0e2db" stroke="#a1bcb1" stroke-width="1.3"/><path d="M73 268 H406 V272 H73Z" fill="#9ebcaf"/>');
  const lh=[188,15,0],uh=[188,44,0],foot=[283,15,0],lk=kneeOnCircle(lh,foot,0);
  leg(lh,lk,foot,'url(#low4)');
  arm([113,218],[72,233],[33,233]);add('<path d="M35 228 Q24 225 19 232 Q16 236 25 239 L35 237Z" fill="url(#skin4)" stroke="#9c6953"/>');
@@ -182,7 +183,14 @@ function sideLyingReal(p,elapsed){
  text(X(101),113,'頭を下の腕に乗せる','#526e68',12);path([[X(101),120],[X(80),174]],'#78988e',1.2);
  text(X(184),145,'肩・骨盤を重ねる','#315e59',12);path([[X(184),151],[X(188),177]],'#78988e',1.2);
  text(X(310),70,clam?'上の膝を開く':'上の脚をまっすぐ上げる','#a25520',13);
- text(X(310),285,clam?'踵を合わせる':'下の膝を胸側に曲げる','#344c68',12);
+ // Top-view inset makes the actual anterior flexion obvious even if the main view overlaps.
+ const insetX=flip?78:342,ix=v=>insetX+(flip?-1:1)*v;
+ add(`<rect x="${insetX-65}" y="88" width="130" height="65" rx="7" fill="#fff" stroke="#b5ccc2"/>`);
+ text(insetX,101,'床側の脚（上から）','#526e68',10);
+ const ip=q=>[ix((q[0]-235)*.76),112+q[2]*.52];
+ path([ip(lh),ip(lk),ip(foot)],'#344c68',7);circle(ip(lk),4,'#344c68');circle(ip(foot),3,'#344c68');
+ text(insetX,148,'膝 ↓ 身体の前方','#344c68',10);
+ text(X(310),285,clam?'踵を合わせる':'下の膝を前に曲げる','#344c68',12);
  if(!clam||a<.2){const Q=proj(lk);path([[X(156),263],[X(Q[0]),Q[1]+7]],'#587b91',1.3);text(X(156),280,'膝は身体の前方','#344c68',11);}
  text(210,303,clam?'骨盤を回さない':'骨盤を固定・つま先は正面',ink,12);return s.join('');
 }
