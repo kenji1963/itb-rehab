@@ -1,6 +1,6 @@
 'use strict';
 function rehabFigure(p,elapsed){
- if(p.id==='leg'||p.id==='clam')return sideLyingFigure(p,elapsed);
+ if(p.id==='leg'||p.id==='clam')return sideLyingReal(p,elapsed);
  const f=Math.max(0,Math.min(1,elapsed/(p.sec||1))),id=p.id,work=p.kind==='work',hold=p.kind==='hold',j=p.j??0;
  const a=work?(id==='band'?(j===0?f:1-f):id==='hike'?(j===0?f:j===1?1-f:0):j===0?f:(id==='step'?1-f:j===1?1:1-f)):hold?1:0;
  const S=[],navy='#344c68',active='#e58a35',shirt='#36847c',skin='#e8b193',outline='#254a54';
@@ -146,4 +146,40 @@ function sideLyingFigure(p,elapsed){
  text(X(301),280,clam?'踵は離さない':'下の膝は曲げる','#344c68',12);
  text(210,300,clam?'骨盤は回さず、踵を合わせたまま':'骨盤を固定し、つま先を正面へ','#254a54',13);
  return s.join('');
+}
+
+function sideLyingReal(p,elapsed){
+ const clam=p.id==='clam',j=p.j??0,f=Math.max(0,Math.min(1,elapsed/(p.sec||1))),work=p.kind==='work',a=work?(j===0?f:j===1?1:1-f):0;
+ const s=[],add=x=>s.push(x),fmt=v=>Math.round(v*10)/10,pt=q=>q.map(fmt).join(','),ink='#263d4b';
+ const proj=([x,y,z])=>[x+.85*z,235-y+.30*z];
+ const path=(qs,c,w)=>add(`<polyline points="${qs.map(pt).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
+ const circle=(q,r,c)=>add(`<circle cx="${fmt(q[0])}" cy="${fmt(q[1])}" r="${r}" fill="${c}"/>`);
+ const text=(x,y,t,c=ink,size=13,anchor='middle')=>add(`<text x="${x}" y="${y}" fill="${c}" font-size="${size}" text-anchor="${anchor}" font-weight="700">${t}</text>`);
+ const blend=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),plus=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),scale=(a,t)=>a.map(v=>v*t),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),unit=a=>scale(a,1/(Math.hypot(...a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ function tapered(A,B,ra,rb,fill){const u=unit(sub(B,A)),n=[-u[1],u[0]],q=(p,r)=>plus(p,scale(n,r)); const a=q(A,ra),b=q(B,rb),c=q(B,-rb),d=q(A,-ra);add(`<path d="M${pt(a)} Q${pt(q(blend(A,B,.48),ra*.92+rb*.08))} ${pt(b)} Q${pt(plus(B,scale(u,rb)))} ${pt(c)} Q${pt(q(blend(A,B,.48),-(ra*.92+rb*.08)))} ${pt(d)} Q${pt(sub(A,scale(u,ra)))} ${pt(a)} Z" fill="${fill}" stroke="${ink}" stroke-width="1.1"/>`);}
+ function leg(h,k,t,col){let H=proj(h),K=proj(k),T=proj(t);tapered(H,K,15,10,col);tapered(K,T,10,6,col);circle(K,9.1,col);const dx=T[0]-K[0],dy=T[1]-K[1],u=unit([dx,dy]),n=[-u[1],u[0]];const toe=plus(T,scale(n,14));tapered(T,toe,7,6,'#f5f6f4');}
+ function arm(A,B,D){tapered(A,B,9,6,'url(#skin4)');tapered(B,D,6,4,'url(#skin4)');circle(B,5.6,'#dca789');}
+ function kneeOnCircle(h,foot,angle){const v=sub(foot,h),d=Math.hypot(...v),u=unit(v),L=73,M=70,q=(L*L-M*M+d*d)/(2*d),r=Math.sqrt(Math.max(0,L*L-q*q)),front=unit(sub([0,0,1],scale(u,dot([0,0,1],u)))),up=unit(cross(front,u));return plus(plus(h,scale(u,q)),plus(scale(front,r*Math.cos(angle)),scale(up,r*Math.sin(angle))));}
+ const flip=p.side==='右脚';
+ add(`<defs><linearGradient id="skin4" x2="0.2" y2="1"><stop stop-color="#f8d2b4"/><stop offset="1" stop-color="#ce9477"/></linearGradient><linearGradient id="shirt4" x2="0" y2="1"><stop stop-color="#75b9ad"/><stop offset="1" stop-color="#34766f"/></linearGradient><linearGradient id="low4" x2="0" y2="1"><stop stop-color="#66829c"/><stop offset="1" stop-color="#30475d"/></linearGradient><linearGradient id="up4" x2="0" y2="1"><stop stop-color="#ffb65f"/><stop offset="1" stop-color="#c66b2d"/></linearGradient></defs><rect width="420" height="310" rx="16" fill="#f8fbfa"/>`);
+ text(14,20,'横向き（胸が手前）','#526e68',12,'start');text(406,20,p.side==='右脚'?'右脚が上':p.side==='左脚'?'左脚が上':'上側の脚','#a25520',12,'end');
+ add(`<g${flip?' transform="translate(420 0) scale(-1 1)"':''}>`);
+ add('<path d="M19 226 H352 L406 264 H73 Z" fill="#d0e2db" stroke="#a1bcb1" stroke-width="1.3"/><path d="M73 264 H406 V268 H73Z" fill="#9ebcaf"/>');
+ const lh=[188,15,0],uh=[188,44,0],foot=clam?[265,13,-10]:[270,12,-10],lk=clam?kneeOnCircle(lh,foot,0):[238,14,68];
+ leg(lh,lk,foot,'url(#low4)');
+ arm([113,218],[72,233],[33,233]);add('<path d="M35 228 Q24 225 19 232 Q16 236 25 239 L35 237Z" fill="url(#skin4)" stroke="#9c6953"/>');
+ add('<path d="M104 185 Q117 177 140 181 Q158 185 171 179 Q181 176 195 185 L199 215 Q185 228 164 224 Q143 219 126 226 L107 225 Q98 215 101 198Z" fill="url(#shirt4)" stroke="#263d4b" stroke-width="1.5"/><path d="M109 188 Q120 202 110 216 M155 184 Q150 199 156 220" fill="none" stroke="#b9ded4" stroke-width="1.3"/>');
+ add('<path d="M173 181 Q187 177 203 185 L208 211 Q200 224 181 225 L172 219Z" fill="#667f93" stroke="#263d4b" stroke-width="1.3"/>');
+ add('<g transform="translate(79 205) rotate(-90)"><path d="M-11 15 L-11 27 L11 27 L11 15" fill="url(#skin4)" stroke="#a97660"/><path d="M-21 0 Q-24-24 0-25 Q24-24 22 3 L17 18 Q12 27 3 24 L-14 20 Q-24 11-21 0Z" fill="#493b35"/><ellipse cx="-17" cy="5" rx="4" ry="6" fill="#dca789"/><ellipse cx="17" cy="5" rx="4" ry="6" fill="#dca789"/><path d="M-16-10 Q0-22 16-10 L17 7 Q15 18 4 21 Q0 23-5 20 Q-16 16-17 7Z" fill="url(#skin4)" stroke="#b17e68" stroke-width=".8"/><path d="M-18-5 Q-18-24 2-22 Q18-20 19-4 Q7-6 2-13 Q-7-5-18-5Z" fill="#493b35"/><path d="M-12-3 Q-8-6-4-3 M4-3 Q8-6 12-3" fill="none" stroke="#6b4a41" stroke-width="1.3" stroke-linecap="round"/><path d="M-12 1 Q-8-1-4 1 Q-8 4-12 1 M4 1 Q8-1 12 1 Q8 4 4 1" fill="#fff" stroke="#8b6255" stroke-width=".7"/><circle cx="-8" cy="1.4" r="1.7" fill="#45352e"/><circle cx="8" cy="1.4" r="1.7" fill="#45352e"/><path d="M0 1 L-2 9 Q0 11 3 9 M-5 14 Q0 17 6 14" fill="none" stroke="#a96c5b" stroke-width="1.3" stroke-linecap="round"/></g>');
+ const k=clam?kneeOnCircle(uh,foot,.12+.78*a):plus(uh,[76*Math.cos(a*Math.PI/6),76*Math.sin(a*Math.PI/6),0]);const t=clam?foot:plus(uh,[148*Math.cos(a*Math.PI/6),148*Math.sin(a*Math.PI/6),0]);
+ leg(uh,k,t,'url(#up4)');
+ tapered([118,188],[126,202],11,8,'url(#shirt4)');arm([126,202],[143,222],[169,242]);add('<path d="M166 237 Q176 234 184 240 Q186 244 177 245 L166 245Z" fill="url(#skin4)" stroke="#a97660" stroke-width=".8"/>');
+ if(work&&j!==1){const q=proj(clam?k:t),x=Math.min(394,q[0]+24),dy=j===0?-1:1,y=q[1]+(dy===-1?15:-15);path([[x,y],[x,y+dy*35]],'#b9672d',3);add(`<path d="M${x-5} ${y+dy*27} L${x} ${y+dy*35} L${x+5} ${y+dy*27}" fill="none" stroke="#b9672d" stroke-width="3" stroke-linecap="round"/>`);}
+ add('</g>');
+ const X=x=>flip?420-x:x;
+ text(X(101),113,'頭を下の腕に乗せる','#526e68',12);path([[X(101),120],[X(80),174]],'#78988e',1.2);
+ text(X(184),145,'肩・骨盤を重ねる','#315e59',12);path([[X(184),151],[X(188),177]],'#78988e',1.2);
+ text(X(310),70,clam?'上の膝を開く':'上の脚をまっすぐ上げる','#a25520',13);
+ text(X(310),285,clam?'両足の踵は合わせる':'下の膝は曲げる','#344c68',12);
+ text(210,303,clam?'骨盤を回さない':'骨盤を固定・つま先は正面',ink,12);return s.join('');
 }
