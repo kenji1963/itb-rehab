@@ -1,5 +1,5 @@
-const CACHE='itb-rehab-v7';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./figure-v2.js?v=7'];
+const CACHE='itb-rehab-v8';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./figure-v2.js?v=8'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(p=>new Request(new URL(p,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('itb-rehab-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
